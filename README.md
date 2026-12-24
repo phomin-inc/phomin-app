@@ -25,11 +25,16 @@ Quick look in a browser: `npm run web`
 | Bag and ride choice | `src/app/bag.tsx` |
 | Receipt text | `src/app/receipt.tsx` |
 | 3D paper | `src/components/Paper.tsx` |
+| Pay, retries, duplicate protection | `src/state/useCheckout.ts` |
+| Sign-in | `src/state/session.tsx`, `src/app/sign-in.tsx` |
+| Server address | `src/lib/config.ts` |
 
 ## Not real yet
 
-- Dishes, restaurants, prices and times are samples in `src/data/home.ts`.
+- Dishes and restaurants are samples. The app's list is in `src/data/home.ts` and the server's prices are in `services/orders/db/sample_data.sql`. The server's prices are what gets charged.
 - `getHome()` waits 2.6 seconds on purpose, to show the skeleton.
-- No payment, login, address or order is sent anywhere.
+- Drop-off spots are four sample places. There is no address entry yet.
 
-Before the first build, check `bundleIdentifier` in `app.json`. It can't change once the app is in App Store Connect.
+The app now has new native parts (secure storage and Stripe), so the old development build can't run it. Make a new one with `npx expo run:ios`.
+
+Before the first store build, check `bundleIdentifier` in `app.json`. It can't change once the app is in App Store Connect.

@@ -152,7 +152,7 @@ function Print({ line }: { line: PaperLine }) {
     case 'rule':
       return <View style={s.rule}>{Array.from({ length: 24 }, (_, i) => <View key={i} style={s.dash} />)}</View>;
     case 'center':
-      return <Text allowFontScaling={false} style={[s.text, s.center, line.style && s[line.style]]}>{line.text}</Text>;
+      return <Text allowFontScaling={false} numberOfLines={1} style={[s.text, s.center, line.style && s[line.style]]}>{line.text}</Text>;
     case 'pair':
       return (
         <>

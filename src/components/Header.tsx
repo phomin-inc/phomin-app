@@ -14,7 +14,7 @@ type Props = { slide: SharedValue<number>; tint: SharedValue<number>; colors: st
 
 export function Header({ slide, tint, colors, query, onQuery }: Props) {
   const insets = useSafeAreaInsets();
-  const { order } = useBag();
+  const { order, dropoff } = useBag();
 
   const back = useAnimatedStyle(() => {
     if (colors.length === 0) return { backgroundColor: '#ffffff' };
@@ -29,7 +29,7 @@ export function Header({ slide, tint, colors, query, onQuery }: Props) {
       <View style={s.row}>
         <View style={s.where}>
           <Animated.Text style={[s.small, text]}>Delivering to</Animated.Text>
-          <Animated.Text style={[s.place, text]}>Mission District</Animated.Text>
+          <Animated.Text style={[s.place, text]}>{dropoff?.name ?? 'Mission District'}</Animated.Text>
         </View>
         <Pressable style={s.bag} onPress={() => router.push('/bag')} accessibilityRole="button" accessibilityLabel={`Open bag, ${order.count} items`}>
           <Text style={s.bagText}>{order.count}</Text>

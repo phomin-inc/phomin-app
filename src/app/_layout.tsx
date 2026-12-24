@@ -8,6 +8,7 @@ import { Gabarito_600SemiBold } from '@expo-google-fonts/gabarito/600SemiBold';
 import { Gabarito_700Bold } from '@expo-google-fonts/gabarito/700Bold';
 import { Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito/800ExtraBold';
 import { BagProvider } from '@/state/bag';
+import { SessionProvider } from '@/state/session';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,13 +23,16 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
+    <SessionProvider>
     <BagProvider>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="bag" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
         <Stack.Screen name="receipt" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
       </Stack>
     </BagProvider>
+    </SessionProvider>
   );
 }

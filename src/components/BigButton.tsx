@@ -1,12 +1,12 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { color, font } from '@/theme';
 
-type Props = { label: string; onPress: () => void; quiet?: boolean; hot?: boolean; grow?: boolean };
+type Props = { label: string; onPress: () => void; quiet?: boolean; hot?: boolean; grow?: boolean; busy?: boolean };
 
-export function BigButton({ label, onPress, quiet, hot, grow }: Props) {
+export function BigButton({ label, onPress, quiet, hot, grow, busy }: Props) {
   const back = quiet ? color.mist : hot ? color.run : color.deep;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.button, { backgroundColor: back, opacity: pressed ? 0.8 : 1 }, grow && { flex: 1 }]}>
+    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} style={({ pressed }) => [s.button, { backgroundColor: back, opacity: pressed || busy ? 0.8 : 1 }, grow && { flex: 1 }]}>
       <Text style={[s.label, { color: quiet || hot ? color.ink : color.white }]}>{label}</Text>
     </Pressable>
   );

@@ -10,7 +10,10 @@ import { Header, HEADER_BODY } from '@/components/Header';
 import { LaunchSplash } from '@/components/LaunchSplash';
 import { Skeleton } from '@/components/Skeleton';
 import { getHome, type Kind, type Section } from '@/data/home';
+import { ActiveOrder } from '@/components/ActiveOrder';
 import { useBag } from '@/state/bag';
+import { useSession } from '@/state/session';
+import { recoverOrder } from '@/state/useCheckout';
 import { color, font } from '@/theme';
 
 const SPLASH_MS = 1700; // how long the logo stays up
@@ -18,7 +21,8 @@ const SHELL_MS = 120; // header alone, before the grey blocks
 
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const { order } = useBag();
+  const { order, clear } = useBag();
+  const { status, request } = useSession();
   const [phase, setPhase] = useState<'splash' | 'shell' | 'loading'>('splash');
   const [sections, setSections] = useState<Section[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -41,6 +45,16 @@ export default function Home() {
     const b = setTimeout(() => setPhase('loading'), SPLASH_MS + SHELL_MS);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [load]);
+
+  // If the app closed in the middle of paying, find out what happened and show the order
+  const checked = useRef(false);
+  useEffect(() => {
+    if (status !== 'signedIn' || checked.current) return;
+    checked.current = true;
+    recoverOrder(request)
+      .then((o) => { if (o) { clear(); router.push({ pathname: '/receipt', params: { id: o.id } }); } })
+      .catch(() => { checked.current = false; });
+  }, [status, request, clear]);
 
   const landed = phase === 'loading' && sections !== null;
   useEffect(() => {
@@ -86,14 +100,17 @@ export default function Home() {
           tint={tint}
           colors={slides.map((x) => x.color)}
           query={query}
-          onQuery={(q) => { setQuery(q); if (q) goToDishes(); }}
+          onQuery={(q) => { setQuery(q); if (q && !query) goToDishes(); }}
         />
       )}
 
-      {phase === 'loading' && order.count > 0 && (
-        <Animated.View entering={SlideInDown.duration(220)} style={[s.bar, { bottom: Math.max(12, insets.bottom) }]}>
-          <BagBar onPress={() => router.push('/bag')} />
-        </Animated.View>
+      {phase === 'loading' && (
+        <View style={[s.bar, { bottom: Math.max(12, insets.bottom) }]} pointerEvents="box-none">
+          <ActiveOrder />
+          {order.count > 0 && (
+            <Animated.View entering={SlideInDown.duration(220)}><BagBar onPress={() => router.push('/bag')} /></Animated.View>
+          )}
+        </View>
       )}
 
       {phase === 'splash' && <LaunchSplash />}

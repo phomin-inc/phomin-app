@@ -1,24 +1,66 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { BigButton } from '@/components/BigButton';
+import { TestCard } from '@/components/TestCard';
 import { RIDES } from '@/components/art';
+import { call, type Dropoff } from '@/lib/api';
 import { useBag } from '@/state/bag';
 import { ridesFor } from '@/state/pricing';
+import { useSession } from '@/state/session';
+import { useCheckout } from '@/state/useCheckout';
+import { usePresence } from '@/state/usePresence';
 import { color, font, money } from '@/theme';
 
 export default function BagScreen() {
   const insets = useSafeAreaInsets();
-  const { order, ride, setRide, add, remove } = useBag();
+  const { order, ride, setRide, dropoff, setDropoff, add, remove, clear } = useBag();
+  const { status } = useSession();
   const [step, setStep] = useState<'bag' | 'ride'>('bag');
+  const [spots, setSpots] = useState<Dropoff[] | null>(null);
+  const [message, setMessage] = useState('');
+
+  // The pretend card sheet, as a question that waits for an answer
+  const answer = useRef<((c: 'approve' | 'decline' | 'cancel') => void) | null>(null);
+  const [asking, setAsking] = useState(false);
+  const testCard = useCallback(() => new Promise<'approve' | 'decline' | 'cancel'>((done) => {
+    answer.current = (c) => { setAsking(false); done(c); };
+    setAsking(true);
+  }), []);
+  const { pay, busy } = useCheckout(testCard);
+  usePresence(step === 'ride' ? 'checkout' : null);
+
+  const loadSpots = useCallback(() => {
+    call<Dropoff[]>('/dropoffs').then(setSpots).catch((err) => setMessage(err.message));
+  }, []);
+  useEffect(() => { if (step === 'ride' && !spots) loadSpots(); }, [step, spots, loadSpots]);
+
+  const onPay = async () => {
+    setMessage('');
+    if (status !== 'signedIn') return router.push('/sign-in');
+    if (!dropoff) return setMessage('Pick where to deliver first.');
+    const result = await pay({ order, ride, dropoffId: dropoff.id });
+    if (!result) return;
+    if ('message' in result) return setMessage(result.message);
+    if (!result.note) clear(); // with a note, that was an earlier order, so this bag is still waiting
+    router.replace({ pathname: '/receipt', params: { id: result.order.id } });
+  };
   const pad = { paddingBottom: insets.bottom + 16 };
 
   if (step === 'ride' && order.count > 0) {
     return (
-      <ScrollView style={s.screen} contentContainerStyle={[s.body, pad]}>
-        <Text style={s.title}>How should it ride?</Text>
+      <View style={s.screen}>
+      <ScrollView contentContainerStyle={[s.body, pad]}>
+        <Text style={s.title}>Where to?</Text>
+        {spots?.map((d) => (
+          <Pressable key={d.id} onPress={() => setDropoff(d)} style={[s.spot, d.id === dropoff?.id && { backgroundColor: color.pink }]} accessibilityRole="button" accessibilityState={{ selected: d.id === dropoff?.id }}>
+            <Text style={s.spotName}>{d.name}</Text>
+          </Pressable>
+        ))}
+        {!spots && <Text style={s.note}>Loading drop-off spots.</Text>}
+        <Text style={[s.title, { marginTop: 12 }]}>How should it ride?</Text>
         <View style={s.grid}>
           {ridesFor(order.count).map((r) => (
             <Pressable key={r.name} onPress={() => setRide(r.name)} style={[s.ride, r.name === ride && { backgroundColor: color.run }]} accessibilityRole="button" accessibilityState={{ selected: r.name === ride }}>
@@ -28,10 +70,12 @@ export default function BagScreen() {
             </Pressable>
           ))}
         </View>
-        <BigButton label={`Order for ${money(order.total)}`} onPress={() => router.push('/receipt')} />
-        <BigButton label="Back to bag" quiet onPress={() => setStep('bag')} />
-        <Text style={s.note}>Prototype: no card is charged.</Text>
+        {message !== '' && <Text style={s.message} accessibilityLiveRegion="polite">{message}</Text>}
+        <BigButton label={busy ? 'Checking your payment' : status === 'signedIn' ? `Pay ${money(order.total)}` : 'Sign in to pay'} busy={busy} onPress={onPay} />
+        <BigButton label="Back to bag" quiet busy={busy} onPress={() => { setMessage(''); setStep('bag'); }} />
       </ScrollView>
+      {asking && <TestCard total={money(order.total)} onPick={(c) => answer.current?.(c)} />}
+      </View>
     );
   }
 
@@ -49,9 +93,9 @@ export default function BagScreen() {
       {order.count === 0 ? <Text style={s.note}>Nothing in here yet.</Text> : (
         <>
           <Row label="Food" value={money(order.food)} />
-          <Row label={`Delivery, ${order.count === 1 ? '1 item' : '2 items or more'}`} value={money(order.fee)} />
+          <Row label={`Delivery, ${order.count} ${order.count === 1 ? 'item' : 'items'}`} value={money(order.fee)} />
           <Row label="Total" value={money(order.total)} big />
-          <BigButton label={`Pay ${money(order.total)}`} onPress={() => setStep('ride')} />
+          <BigButton label={`Checkout ${money(order.total)}`} onPress={() => setStep('ride')} />
         </>
       )}
       <BigButton label="Keep browsing" quiet onPress={() => router.back()} />
@@ -82,5 +126,8 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ride: { flexGrow: 1, flexBasis: '46%', borderRadius: 20, backgroundColor: color.mist, padding: 14 },
   rideName: { fontFamily: font.bold, fontSize: 18, color: color.ink, marginTop: 4 },
+  spot: { minHeight: 48, borderRadius: 14, backgroundColor: color.mist, justifyContent: 'center', paddingHorizontal: 16 },
+  spotName: { fontFamily: font.semi, fontSize: 17, color: color.ink },
+  message: { fontFamily: font.semi, fontSize: 16, color: '#a3262a' },
   note: { fontFamily: font.regular, fontSize: 15, color: color.soft },
 });
