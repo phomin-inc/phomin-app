@@ -20,6 +20,7 @@ export default function BagScreen() {
   const { status } = useSession();
   const [step, setStep] = useState<'bag' | 'ride'>('bag');
   const [spots, setSpots] = useState<Dropoff[] | null>(null);
+  const [spotsProblem, setSpotsProblem] = useState('');
   const [message, setMessage] = useState('');
 
   // The pretend card sheet, as a question that waits for an answer
@@ -33,14 +34,18 @@ export default function BagScreen() {
   usePresence(step === 'ride' ? 'checkout' : null);
 
   const loadSpots = useCallback(() => {
-    call<Dropoff[]>('/dropoffs').then(setSpots).catch((err) => setMessage(err.message));
+    setSpotsProblem('');
+    call<Dropoff[]>('/dropoffs').then(setSpots).catch((err) => setSpotsProblem(err.message));
   }, []);
   useEffect(() => { if (step === 'ride' && !spots) loadSpots(); }, [step, spots, loadSpots]);
 
+  // A drop-off saved from last time only counts if the server still offers it
+  const canPay = !!spots?.some((d) => d.id === dropoff?.id);
+
   const onPay = async () => {
     setMessage('');
+    if (!dropoff || !canPay) return;
     if (status !== 'signedIn') return router.push('/sign-in');
-    if (!dropoff) return setMessage('Pick where to deliver first.');
     const result = await pay({ order, ride, dropoffId: dropoff.id });
     if (!result) return;
     if ('message' in result) return setMessage(result.message);
@@ -59,7 +64,13 @@ export default function BagScreen() {
             <Text style={s.spotName}>{d.name}</Text>
           </Pressable>
         ))}
-        {!spots && <Text style={s.note}>Loading drop-off spots.</Text>}
+        {!spots && !spotsProblem && <Text style={s.note}>Loading drop-off spots.</Text>}
+        {!spots && spotsProblem !== '' && (
+          <>
+            <Text style={s.message} accessibilityLiveRegion="polite">{spotsProblem}</Text>
+            <BigButton label="Try again" quiet onPress={loadSpots} />
+          </>
+        )}
         <Text style={[s.title, { marginTop: 12 }]}>How should it ride?</Text>
         <View style={s.grid}>
           {ridesFor(order.count).map((r) => (
@@ -71,7 +82,7 @@ export default function BagScreen() {
           ))}
         </View>
         {message !== '' && <Text style={s.message} accessibilityLiveRegion="polite">{message}</Text>}
-        <BigButton label={busy ? 'Checking your payment' : status === 'signedIn' ? `Pay ${money(order.total)}` : 'Sign in to pay'} busy={busy} onPress={onPay} />
+        <BigButton label={busy ? 'Checking your payment' : spots && !canPay ? 'Pick a drop-off first' : status === 'signedIn' ? `Pay ${money(order.total)}` : 'Sign in to pay'} busy={busy} disabled={!canPay} onPress={onPay} />
         <BigButton label="Back to bag" quiet busy={busy} onPress={() => { setMessage(''); setStep('bag'); }} />
       </ScrollView>
       {asking && <TestCard total={money(order.total)} onPick={(c) => answer.current?.(c)} />}
