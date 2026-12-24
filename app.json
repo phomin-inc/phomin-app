@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Phomin",
+    "slug": "phomin",
+    "scheme": "phomin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.phomin.app",
+      "supportsTablet": false,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.phomin.app",
+      "adaptiveIcon": { "backgroundColor": "#a9e3a4", "foregroundImage": "./assets/icon.png" }
+    },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 220, "backgroundColor": "#0d3426" }]
+    ]
+  }
+}
