@@ -48,9 +48,9 @@ export function Feed({ sections, slide, kind, query, onKind, onJump, onDishesLay
                 <Rail>
                   {section.shops.map((shop) => (
                     <Pressable key={shop.name} onPress={() => onJump(shop.kind)} style={[s.shop, { backgroundColor: shop.color }]} accessibilityRole="button">
+                      <Text style={s.shopMin}>{shop.min} min</Text>
                       <Text style={s.shopName}>{shop.name}</Text>
                       <Text style={s.shopKind}>{shop.kind}</Text>
-                      <Text style={s.shopMin}>{shop.min} min</Text>
                     </Pressable>
                   ))}
                 </Rail>
@@ -136,7 +136,7 @@ const s = StyleSheet.create({
   shop: { width: 232, borderRadius: 22, padding: 18 },
   shopName: { fontFamily: font.bold, fontSize: 22, color: color.ink },
   shopKind: { fontFamily: font.regular, fontSize: 16, color: color.ink },
-  shopMin: { fontFamily: font.heavy, fontSize: 38, color: color.ink, marginTop: 22 },
+  shopMin: { fontFamily: font.heavy, fontSize: 38, color: color.ink, marginBottom: 8 },
   dish: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10 },
   dishText: { flex: 1 },
   dishName: { fontFamily: font.bold, fontSize: 18, color: color.ink },
