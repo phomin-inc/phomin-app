@@ -1,0 +1,28 @@
+# Runs on every pull request, and again when main changes.
+# It only checks the code. It does not release anything.
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Bundle for iPhone and Android
+        run: npx expo export --platform ios --platform android
+        env:
+          EXPO_NO_TELEMETRY: 1
