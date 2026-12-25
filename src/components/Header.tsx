@@ -10,6 +10,8 @@ export const HEADER_BODY = 124; // height under the status bar
 
 const GLASS = `<svg viewBox="0 0 20 20" fill="none" stroke="#10291f" stroke-width="2.2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>`;
 
+const PERSON = `<svg viewBox="0 0 20 20" fill="none" stroke="#10291f" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="6.5" r="3.5"/><path d="M3.5 17c.8-3.4 3.3-5 6.5-5s5.7 1.6 6.5 5"/></svg>`;
+
 type Props = { slide: SharedValue<number>; tint: SharedValue<number>; colors: string[]; query: string; onQuery: (q: string) => void };
 
 export function Header({ slide, tint, colors, query, onQuery }: Props) {
@@ -31,6 +33,9 @@ export function Header({ slide, tint, colors, query, onQuery }: Props) {
           <Animated.Text style={[s.small, text]}>Delivering to</Animated.Text>
           <Animated.Text style={[s.place, text]}>{dropoff?.name ?? 'Mission District'}</Animated.Text>
         </View>
+        <Pressable style={s.person} onPress={() => router.push('/account')} accessibilityRole="button" accessibilityLabel="Your account">
+          <SvgXml xml={PERSON} width={22} height={22} />
+        </Pressable>
         <Pressable style={s.bag} onPress={() => router.push('/bag')} accessibilityRole="button" accessibilityLabel={`Open bag, ${order.count} items`}>
           <Text style={s.bagText}>{order.count}</Text>
         </Pressable>
@@ -59,6 +64,7 @@ const s = StyleSheet.create({
   small: { fontFamily: font.regular, fontSize: 13, opacity: 0.8 },
   place: { fontFamily: font.bold, fontSize: 20 },
   bag: { width: 44, height: 44, borderRadius: 14, backgroundColor: color.leaf, alignItems: 'center', justifyContent: 'center' },
+  person: { width: 44, height: 44, borderRadius: 14, backgroundColor: color.mist, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
   bagText: { fontFamily: font.heavy, fontSize: 18, color: color.deep },
   find: { marginTop: 10, height: 46, borderRadius: 14, backgroundColor: color.mist, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
   input: { flex: 1, height: 46, paddingHorizontal: 12, fontFamily: font.regular, fontSize: 16, color: color.ink },
